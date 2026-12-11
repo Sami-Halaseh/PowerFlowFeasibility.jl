@@ -1,12 +1,14 @@
 module PowerFlowFeasibility
 
 using DynamicPolynomials
+import JuMP
 using Powsybl
 using SparseArrays
 
 include("types.jl")
 include("extract.jl")
 include("pop_model.jl")
+include("jump_model.jl")
 include("evaluate.jl")
 include("starting_points/starting_points.jl")
 
@@ -18,6 +20,9 @@ export BranchData,
        Point,
        extract_network_data,
        build_pop_model,
+       build_jump_model,
+       set_start_point!,
+       extract_point,
        all_equality_constraints,
        all_inequality_constraints,
        var_index,
