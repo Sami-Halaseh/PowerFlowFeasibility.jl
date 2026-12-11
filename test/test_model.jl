@@ -43,21 +43,51 @@ end
         end
     end
 
-    @testset "L1 epigraph & squared complementarity (IEEE9)" begin
+    @testset "L1 epigraph, relaxation constraints & consistent slacks (IEEE9)" begin
         pop = build_pop_model(Powsybl.Network.create_ieee9(); loss = :l1)
-        pt = flat_start(pop)
         n = pop.var_map.n_buses
         n_d = (length(pop.variables) - 2n) ÷ 2
-        sub0 = pop.variables => pt.values
-        for k in 1:n_d
-            dval = -pop.equality_constraints[1 + k](sub0)
-            pt.values[2n + k] = dval
-            pt.values[2n + n_d + k] = abs(dval)
-        end
+        @test length(pop.equality_constraints) == 1 + n_d
+        @test length(pop.relaxation_equality_constraints) == n_d
+        @test isempty(pop.relaxation_inequality_constraints)
+        @test length(all_equality_constraints(pop)) == 1 + 2 * n_d
+        @test all_inequality_constraints(pop) == pop.inequality_constraints
+
+        pt = flat_start(pop; consistent_slacks = true)
         sub = pop.variables => pt.values
         @test maximum(abs(h(sub)) for h in pop.equality_constraints) <= 1e-13
+        @test maximum(abs(h(sub)) for h in all_equality_constraints(pop)) <= 1e-13
         @test minimum(g(sub) for g in pop.inequality_constraints) >= -1e-13
         @test pop.objective(sub) ≈ sum(abs, pt.values[(2n + 1):(2n + n_d)])
+
+        # L2 has no relaxation-only constraints and consistent_slacks makes it equality-feasible
+        pop_l2 = build_pop_model(pop.data; loss = :l2)
+        @test isempty(pop_l2.relaxation_equality_constraints)
+        @test isempty(pop_l2.relaxation_inequality_constraints)
+        pt_l2 = starting_point(pop_l2, :flat; consistent_slacks = true)
+        sub_l2 = pop_l2.variables => pt_l2.values
+        @test maximum(abs(h(sub_l2)) for h in pop_l2.equality_constraints) <= 1e-13
+    end
+
+    @testset "NetworkData & starting_points helpers" begin
+        net9 = Powsybl.Network.create_ieee9()
+        data = extract_network_data(net9)
+        @test data.n_buses == 9
+        @test length(data.branches) == 9 # 6 lines + 3 2WTs
+        @test length(data.generators) == 3
+        pop = build_pop_model(data; loss = :l2)
+        @test pop.data === data
+
+        v_mag = fill(1.02, data.n_buses)
+        v_ang = collect(range(0.0, 0.08; length = data.n_buses))
+        v_ang[data.slack_idx] = 0.0
+        pt = point_from_polar(pop, v_mag, v_ang; consistent_slacks = true)
+        for (bid, idx) in pop.var_map.bus_to_idx
+            @test voltage(pt, bid) ≈ v_mag[idx] * cis(v_ang[idx])
+        end
+        @test maximum(abs(h(pop.variables => pt.values)) for h in pop.equality_constraints) <= 1e-13
+        @test_throws ArgumentError starting_point(pop, :unknown_mode)
+        @test_throws DimensionMismatch point_from_polar(pop, zeros(2), zeros(2))
     end
 
     @testset "Objective weights & zero-weight edge case" begin
