@@ -2,6 +2,7 @@ module PowerFlowFeasibility
 
 using DynamicPolynomials
 using Powsybl
+using SparseArrays
 
 include("types.jl")
 include("extract.jl")
@@ -25,6 +26,9 @@ export BranchData,
        fill_consistent_slacks!,
        point_from_polar,
        starting_point,
-       flat_start
+       flat_start,
+       dc_start,
+       voltage_magnitude_start,
+       full_voltage_start
 
 end
