@@ -33,6 +33,8 @@ using Test
             pop = build_pop_model(net; loss)
             jm = build_jump_model(pop, Ipopt.Optimizer)
             set_silent(jm)
+            # This suppresses the annoying Ipopt banner - for some reason it ignores set_silent
+            set_attribute(jm, "sb", "yes")
 
             for mode in modes
                 pt0 = starting_point(pop, mode; consistent_slacks = true)
