@@ -1,6 +1,8 @@
 module PowerFlowFeasibility
 
+import CliqueTrees
 using DynamicPolynomials
+import Graphs
 import JuMP
 using Powsybl
 using SparseArrays
@@ -11,6 +13,7 @@ include("pop_model.jl")
 include("jump_model.jl")
 include("evaluate.jl")
 include("starting_points/starting_points.jl")
+include("tssos/tssos.jl")
 
 export BranchData,
        GeneratorData,
@@ -18,6 +21,7 @@ export BranchData,
        VariableMap,
        POPModel,
        Point,
+       SparsityPattern,
        extract_network_data,
        build_pop_model,
        build_jump_model,
@@ -34,6 +38,8 @@ export BranchData,
        flat_start,
        dc_start,
        voltage_magnitude_start,
-       full_voltage_start
+       full_voltage_start,
+       analyze_sparsity,
+       sdp_summary
 
 end
