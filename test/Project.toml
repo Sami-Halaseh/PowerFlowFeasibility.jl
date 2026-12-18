@@ -11,3 +11,4 @@ PowerFlowFeasibility = { path = ".." }
 [compat]
 Ipopt = "1"
 JuMP = "1"
+Test = "1.11"
